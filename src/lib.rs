@@ -1,5 +1,5 @@
-// SPDX-License-Identifier: Apache-2.0
-//! SigmaOS-systemd — SigmaOS systemd component inspired by Linux Mint / Omarchy / Arch Linux.
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! SigmaOS-systemd — SigmaOS systemd component SigmaOS-native component
 //!
 //! systemd-style unit file model: sectioned key=value, fail-fast validation, deterministic render.
 //! Principles: single responsibility, fail-fast, defensive programming,

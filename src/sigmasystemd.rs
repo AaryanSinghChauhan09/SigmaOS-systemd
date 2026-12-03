@@ -1,6 +1,6 @@
 //! SigmaSystemd - Init System and Service Manager
 //!
-//! Provides comprehensive init system and service management inspired by systemd.
+//! Provides comprehensive init system and service management SigmaOS-native component
 //! Supports service units, targets, dependencies, and system state management.
 
 
