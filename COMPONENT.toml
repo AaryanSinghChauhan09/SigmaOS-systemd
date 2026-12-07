@@ -7,3 +7,9 @@ tier = 0
 [capabilities]
 contract_version = "1.0.0"
 principles = ["DRY", "KISS", "SOLID", "Arrange-Act-Assert", "Pristine-Sources"]
+
+[consolidation]
+status = "consolidated"
+into = "SigmaOS-service-files"
+date = "2026-12-07"
+note = "Generated scaffold stub; working implementation already exists in SigmaOS-service-files. Repo archived (reversible via unarchive)."
