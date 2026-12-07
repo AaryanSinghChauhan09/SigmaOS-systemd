@@ -213,15 +213,11 @@ mod tests {
 
 /// Backwards-compatible component handle (kept for existing callers/tests).
 #[derive(Debug, Default)]
-pub struct Component {
-    name: &'static str,
-}
+pub struct Component;
 
 impl Component {
     /// Create the component handle.
     pub fn new() -> Self {
-        Self {
-            name: "SigmaOS Component",
-        }
+        Self
     }
 }
