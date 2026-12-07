@@ -129,10 +129,7 @@ impl UnitFile {
             .sections
             .get("Unit")
             .ok_or_else(|| UnitError::MissingSection("Unit".into()))?;
-        if unit
-            .get("Description")
-            .map_or(true, |d| d.trim().is_empty())
-        {
+        if unit.get("Description").is_none_or(|d| d.trim().is_empty()) {
             return Err(UnitError::EmptyKey);
         }
         Ok(())
@@ -196,7 +193,7 @@ mod tests {
     fn bad_unit_name_fails() {
         let u = build().unwrap();
         assert!(matches!(u.render("demo"), Err(UnitError::BadUnitName(_))));
-        assert!(matches!(u.render("demo.timer"), Ok(_)));
+        assert!(u.render("demo.timer").is_ok());
     }
 
     #[test]

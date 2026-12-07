@@ -5,11 +5,7 @@
 
 extern crate alloc;
 
-use alloc::{
-    collections::BTreeMap,
-    string::{String, ToString},
-    vec::Vec,
-};
+use alloc::{collections::BTreeMap, string::String, vec::Vec};
 
 /// Unit type
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
