@@ -3,7 +3,6 @@
 //! Provides comprehensive init system and service management SigmaOS-native component
 //! Supports service units, targets, dependencies, and system state management.
 
-
 extern crate alloc;
 
 use alloc::{

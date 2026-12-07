@@ -10,8 +10,8 @@
 /// systemd unit manager module.
 pub mod sigmasystemd;
 
-use std::fmt;
 use std::collections::BTreeMap;
+use std::fmt;
 
 /// Errors for `UnitError` operations. Fail-fast: invalid input is rejected.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -31,7 +31,10 @@ impl fmt::Display for UnitError {
         match self {
             Self::BadSection(x) => write!(f, "unknown or empty unit section name: {x}"),
             Self::EmptyKey => write!(f, "unit key must not be empty"),
-            Self::BadUnitName(x) => write!(f, "unit name must end in a known suffix (.service/.socket/...): {x}"),
+            Self::BadUnitName(x) => write!(
+                f,
+                "unit name must end in a known suffix (.service/.socket/...): {x}"
+            ),
             Self::MissingSection(x) => write!(f, "required section is absent: {x}"),
         }
     }
@@ -40,12 +43,30 @@ impl fmt::Display for UnitError {
 impl std::error::Error for UnitError {}
 
 /// Sections valid in a systemd-style unit file.
-pub const SECTIONS: &[&str] =
-    &["Unit", "Service", "Socket", "Install", "Mount", "Automount", "Timer", "Path", "Slice"];
+pub const SECTIONS: &[&str] = &[
+    "Unit",
+    "Service",
+    "Socket",
+    "Install",
+    "Mount",
+    "Automount",
+    "Timer",
+    "Path",
+    "Slice",
+];
 
 /// Suffixes that make a valid unit file name.
-pub const UNIT_SUFFIXES: &[&str] =
-    &[".service", ".socket", ".timer", ".mount", ".automount", ".path", ".slice", ".target", ".scope"];
+pub const UNIT_SUFFIXES: &[&str] = &[
+    ".service",
+    ".socket",
+    ".timer",
+    ".mount",
+    ".automount",
+    ".path",
+    ".slice",
+    ".target",
+    ".scope",
+];
 
 /// A sectioned unit file (systemd/OpenRC/rc.d style `key = value`).
 #[derive(Debug, Default)]
@@ -55,16 +76,23 @@ pub struct UnitFile {
 
 impl UnitFile {
     /// Empty unit file.
-    pub fn new() -> Self { Self::default() }
+    pub fn new() -> Self {
+        Self::default()
+    }
 
     /// Add `key = value` under `section`; fails on unknown section or empty key.
-    pub fn set(&mut self, section: &str, key: &str, value: impl Into<String>)
-        -> Result<(), UnitError>
-    {
+    pub fn set(
+        &mut self,
+        section: &str,
+        key: &str,
+        value: impl Into<String>,
+    ) -> Result<(), UnitError> {
         if !SECTIONS.contains(&section) {
             return Err(UnitError::BadSection(section.to_string()));
         }
-        if key.trim().is_empty() { return Err(UnitError::EmptyKey); }
+        if key.trim().is_empty() {
+            return Err(UnitError::EmptyKey);
+        }
         self.sections
             .entry(section.to_string())
             .or_default()
@@ -97,9 +125,14 @@ impl UnitFile {
         if !UNIT_SUFFIXES.iter().any(|s| unit_name.ends_with(s)) {
             return Err(UnitError::BadUnitName(unit_name.to_string()));
         }
-        let unit = self.sections.get("Unit")
+        let unit = self
+            .sections
+            .get("Unit")
             .ok_or_else(|| UnitError::MissingSection("Unit".into()))?;
-        if unit.get("Description").map_or(true, |d| d.trim().is_empty()) {
+        if unit
+            .get("Description")
+            .map_or(true, |d| d.trim().is_empty())
+        {
             return Err(UnitError::EmptyKey);
         }
         Ok(())
@@ -153,7 +186,10 @@ mod tests {
     #[test]
     fn bad_section_fails() {
         let mut u = UnitFile::new();
-        assert!(matches!(u.set("Foo", "k", "v"), Err(UnitError::BadSection(_))));
+        assert!(matches!(
+            u.set("Foo", "k", "v"),
+            Err(UnitError::BadSection(_))
+        ));
     }
 
     #[test]
@@ -176,7 +212,6 @@ mod tests {
         assert_eq!(u.get("Service", "Restart"), Some("on-failure"));
         assert_eq!(u.get("Service", "Nope"), None);
     }
-
 }
 
 /// Backwards-compatible component handle (kept for existing callers/tests).
@@ -188,6 +223,8 @@ pub struct Component {
 impl Component {
     /// Create the component handle.
     pub fn new() -> Self {
-        Self { name: "SigmaOS Component" }
+        Self {
+            name: "SigmaOS Component",
+        }
     }
 }
