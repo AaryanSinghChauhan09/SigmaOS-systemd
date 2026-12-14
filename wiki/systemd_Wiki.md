@@ -1,7 +1,7 @@
 # SigmaOS-systemd Component Wiki
 
 ## Overview
-SigmaOS-systemd provides component for the SigmaOS operating system. It demonstrates the subsystem and integration within the SigmaOS ecosystem, following the principles of clear abstraction and deterministic initialization.
+SigmaOS-systemd manages services in an explicitly selected store. It can create enablement links, launch simple services, stop their process groups, and report whether a tracked process is still running. It is not PID 1 and does not provide cgroups, readiness, restart policies, or privilege separation.
 
 ## Principles
 - **Single Responsibility**: Each component has a single well-defined purpose
@@ -39,9 +39,11 @@ All tests follow the AAA pattern:
 - Unit tests provided for SigmaOS-systemd management and configuration
 - Integration tests for full SigmaOS-systemd system with actual SigmaOS-systemd integration
 
-## TODO
-- Add support for additional SigmaOS-systemd types
-- Expand SigmaOS-systemd capabilities (SigmaOS-systemd features, SigmaOS-systemd configurations, SigmaOS-systemd tracking)
-- Add lifecycle features (SigmaOS-systemd tracking, SigmaOS-systemd lifecycle, SigmaOS-systemd propagation)
-- Create integration tests with actual SigmaOS-systemd systems and SigmaOS-systemd integration
-- Implement SigmaOS-systemd persistence and SigmaOS-systemd state management
+## Supported service lifecycle
+- `Type=simple` `ExecStart` is parsed into argv and launched without a shell.
+- `Wants=` and `Requires=` units start before the requested service.
+- Process IDs and Linux `/proc` start-time identities are stored in `state.json` to avoid signaling a reused PID.
+- Standard output and error append to `logs/<unit>.log` within the selected store.
+- `stop` sends `SIGTERM` to the process group and escalates after five seconds.
+
+Other unit types, readiness notification, restart policies, cgroups, and privilege separation are not implemented.

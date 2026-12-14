@@ -5,3 +5,5 @@ Cargo.lock
 # *.md files (except README.md) are kept in GitHub Wikis, not main branch
 # This keeps repositories clean and follows the SigmaOS model
 
+
+__pycache__/

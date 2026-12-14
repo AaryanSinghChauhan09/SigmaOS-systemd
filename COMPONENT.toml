@@ -1,15 +1,15 @@
 [component]
 name = "SigmaOS-systemd"
-description = "Service unit manager (start/enable/mask/status)"
 version = "0.1.0"
-tier = 0
+category = "system-services"
+language = "python"
+description = "Per-store service manager for unit enablement and simple process lifecycle management"
 
-[capabilities]
-contract_version = "1.0.0"
-principles = ["DRY", "KISS", "SOLID", "Arrange-Act-Assert", "Pristine-Sources"]
+[contract]
+provides = ["unit-manager", "unit-file-enablement", "simple-service-lifecycle"]
+depends_on = []
 
-[consolidation]
-status = "consolidated"
-into = "SigmaOS-service-files"
-date = "2026-12-07"
-note = "Generated scaffold stub; working implementation already exists in SigmaOS-service-files. Repo archived (reversible via unarchive)."
+[maturity]
+status = "Alpha"
+test_evidence = "Python syntax parsed; process lifecycle and unit tests still require runtime validation"
+next_milestone = "Validate start, stop, dependency failure, and process recovery behavior in the component CI environment"

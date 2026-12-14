@@ -5,13 +5,13 @@ applying it into an isolated store -- self_test never touches the real
 /system), fail-fast on dependency cycles and missing ExecStart, deterministic
 ordering, least astonishment (status words are explicit).
 """
-import argparse, json, os, re, shutil, sys
+import argparse, json, os, re, shlex, signal, subprocess, sys, time
 
 ENGINE = {
     "name": "sigma-unit",
     "summary": "Enable, start and inspect service units (isolated store)",
     "language": "python",
-    "verbs": ["enable", "disable", "start", "status", "cat"],
+    "verbs": ["enable", "disable", "start", "stop", "status", "cat"],
     "principles": ["Pure Plan / Thin Execute", "Fail-Fast",
                    "Deterministic Testing", "KISS", "Information Hiding"],
 }
@@ -19,12 +19,15 @@ ENGINE = {
 cli_doc = """\
 $ sigma-unit --store ./store enable sshd.service
 $ sigma-unit --store ./store start sshd.service
+$ sigma-unit --store ./store stop sshd.service
 $ sigma-unit --store ./store status sshd.service
 $ sigma-unit --store ./store cat sshd.service
 """
 
 _UNIT_RE = re.compile(r"^[A-Za-z0-9_.@-]+\.(service|target|socket)$")
+_TARGET_RE = re.compile(r"^[A-Za-z0-9_.@-]+\.target$")
 _STATE = ("started", "stopped")
+_CHILDREN = {}
 
 
 class UnitError(Exception):
@@ -65,6 +68,9 @@ def parse_unit(text, name="<unit>"):
             raise UnitError(f"{name}: missing {req}")
     if unit.get("type") is None:
         unit["type"] = "simple"
+    for target in unit.get("wanted_by", []):
+        if not _TARGET_RE.fullmatch(target):
+            raise UnitError(f"{name}: invalid WantedBy target: {target!r}")
     return unit
 
 
@@ -85,6 +91,8 @@ def enable_plan(store, unit):
     targets = unit.get("wanted_by", [])
     if not targets:
         raise UnitError(f"{unit['name']}: no WantedBy= target; cannot enable")
+    if any(not _TARGET_RE.fullmatch(target) for target in targets):
+        raise UnitError(f"{unit['name']}: invalid WantedBy target")
     return [os.path.join(store, "links", f"{t}.wants", unit["name"])
             for t in sorted(targets)]
 
@@ -95,11 +103,25 @@ def _apply_links(store, unit, links, enabled=True):
     for link in links:
         if enabled:
             os.makedirs(os.path.dirname(link), exist_ok=True)
-            if not os.path.exists(link):
-                with open(link, "w", encoding="utf-8") as fh:
-                    fh.write(unit["name"] + "\n")
+            target = os.path.relpath(
+                os.path.join(store, "units", unit["name"]),
+                os.path.dirname(link),
+            )
+            if os.path.lexists(link):
+                if not os.path.islink(link) or os.readlink(link) != target:
+                    raise UnitError(f"enablement path exists but is not the expected link: {link}")
+            else:
+                os.symlink(target, link)
                 created.append(link)
-        elif os.path.exists(link):
+        elif os.path.lexists(link):
+            if not os.path.islink(link):
+                raise UnitError(f"refusing to remove non-link enablement path: {link}")
+            target = os.path.relpath(
+                os.path.join(store, "units", unit["name"]),
+                os.path.dirname(link),
+            )
+            if os.readlink(link) != target:
+                raise UnitError(f"refusing to remove unrelated enablement link: {link}")
             os.remove(link)
             created.append(link)
     return created
@@ -112,6 +134,8 @@ def enable(store, unit):
 
 
 def disable(store, unit):
+    if any(not _TARGET_RE.fullmatch(target) for target in unit.get("wanted_by", [])):
+        raise UnitError(f"{unit['name']}: invalid WantedBy target")
     links = [os.path.join(store, "links", f"{t}.wants", unit["name"])
              for t in sorted(unit.get("wanted_by", []))]
     removed = _apply_links(store, unit, links, enabled=False)
@@ -132,13 +156,19 @@ def _read_state(store):
 def _write_state(store, state):
     os.makedirs(store, exist_ok=True)
     tmp = _state_path(store) + ".tmp"
-    with open(tmp, "w", encoding="utf-8") as fh:
+    fd = os.open(
+        tmp,
+        os.O_WRONLY | os.O_CREAT | os.O_TRUNC | getattr(os, "O_NOFOLLOW", 0),
+        0o600,
+    )
+    os.fchmod(fd, 0o600)
+    with os.fdopen(fd, "w", encoding="utf-8") as fh:
         json.dump(state, fh, indent=1, sort_keys=True)
     os.replace(tmp, _state_path(store))
 
 
 def start(store, name):
-    """Plan + apply in isolated store: topologically start unit and deps."""
+    """Launch a unit and its dependencies in deterministic dependency order."""
     units = _load_all(store)
     if name not in units:
         raise UnitError(f"no such unit: {name}")
@@ -147,29 +177,190 @@ def start(store, name):
     started = []
     state = _read_state(store)
     for n in order:
-        if state.get(n) != "started":
-            state[n] = "started"
-            started.append(n)
-    state[name] = "started"
-    if name not in started:
-        started.append(name)
-    _write_state(store, state)
+        record = state.get(n)
+        if _record_is_active(record):
+            continue
+        unit = units[n]
+        if unit["type"] != "simple":
+            raise UnitError(f"{n}: unsupported service Type={unit['type']!r}; only simple is implemented")
+        try:
+            argv = shlex.split(unit["exec_start"])
+        except ValueError as error:
+            raise UnitError(f"{n}: invalid ExecStart command: {error}") from error
+        if not argv:
+            raise UnitError(f"{n}: ExecStart has no executable")
+        log_dir = os.path.join(store, "logs")
+        os.makedirs(log_dir, exist_ok=True)
+        log_path = os.path.join(log_dir, n + ".log")
+        try:
+            log_fd = os.open(
+                log_path,
+                os.O_WRONLY | os.O_APPEND | os.O_CREAT | getattr(os, "O_NOFOLLOW", 0),
+                0o600,
+            )
+            os.fchmod(log_fd, 0o600)
+            with os.fdopen(log_fd, "ab") as log:
+                process = subprocess.Popen(
+                    argv,
+                    stdin=subprocess.DEVNULL,
+                    stdout=log,
+                    stderr=subprocess.STDOUT,
+                    close_fds=True,
+                    start_new_session=True,
+                )
+        except OSError as error:
+            raise UnitError(f"{n}: could not launch {argv[0]!r}: {error}") from error
+        _CHILDREN[process.pid] = process
+        try:
+            identity = _wait_for_process_identity(process.pid, process)
+        except UnitError:
+            _terminate_untracked_process(process.pid)
+            raise
+        if identity is None:
+            _terminate_untracked_process(process.pid)
+            raise UnitError(f"{n}: service exited before it could be tracked")
+        state[n] = {
+            "state": "started",
+            "pid": process.pid,
+            "start_time": identity,
+            "command": argv,
+        }
+        try:
+            _write_state(store, state)
+        except OSError as error:
+            _terminate_untracked_process(process.pid)
+            raise UnitError(f"{n}: could not persist process identity: {error}") from error
+        started.append(n)
     return started
+
+
+def _proc_start_time(pid):
+    """Read Linux process start ticks to protect against PID reuse."""
+    try:
+        with open(f"/proc/{pid}/stat", "r", encoding="utf-8") as proc_stat:
+            raw = proc_stat.read()
+    except FileNotFoundError:
+        return None
+    except OSError as error:
+        raise UnitError(f"cannot inspect process {pid}: {error}") from error
+    close = raw.rfind(")")
+    if close < 0:
+        raise UnitError(f"cannot parse process identity for {pid}")
+    fields = raw[close + 2:].split()
+    try:
+        return int(fields[19])  # field 22, starttime; fields start at field 3
+    except (IndexError, ValueError) as error:
+        raise UnitError(f"cannot parse process identity for {pid}") from error
+
+
+def _wait_for_process_identity(pid, process):
+    deadline = time.monotonic() + 0.5
+    while time.monotonic() < deadline:
+        identity = _proc_start_time(pid)
+        if identity is not None:
+            return identity
+        if process.poll() is not None:
+            return None
+        time.sleep(0.01)
+    return _proc_start_time(pid)
+
+
+def _record_is_active(record):
+    if not isinstance(record, dict) or record.get("state") != "started":
+        return False
+    pid, expected = record.get("pid"), record.get("start_time")
+    if not isinstance(pid, int) or pid <= 1 or not isinstance(expected, int) or expected < 0:
+        return False
+    return _proc_start_time(pid) == expected
+
+
+def _process_group_exists(pgid):
+    try:
+        os.killpg(pgid, 0)
+        return True
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+
+
+def _terminate_untracked_process(pgid):
+    try:
+        os.killpg(pgid, signal.SIGTERM)
+    except ProcessLookupError:
+        return
+    deadline = time.monotonic() + 1
+    while time.monotonic() < deadline and _process_group_exists(pgid):
+        time.sleep(0.05)
+    if _process_group_exists(pgid):
+        try:
+            os.killpg(pgid, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
+    child = _CHILDREN.pop(pgid, None)
+    if child is not None:
+        try:
+            child.wait(timeout=1)
+        except subprocess.TimeoutExpired:
+            pass
 
 
 def stop(store, name):
     state = _read_state(store)
-    if name not in state:
+    record = state.get(name)
+    if not isinstance(record, dict) or record.get("state") != "started":
         raise UnitError(f"unit not active: {name}")
-    state[name] = "stopped"
+    pid, expected = record.get("pid"), record.get("start_time")
+    if not isinstance(pid, int) or pid <= 1 or not isinstance(expected, int) or expected < 0:
+        raise UnitError(f"unit has no valid process identity: {name}")
+    if _proc_start_time(pid) == expected:
+        deadline = time.monotonic() + 5
+        try:
+            os.killpg(pid, signal.SIGTERM)
+        except ProcessLookupError:
+            pass
+        except PermissionError as error:
+            raise UnitError(f"permission denied stopping {name} (pid {pid})") from error
+        child = _CHILDREN.pop(pid, None)
+        if child is not None:
+            try:
+                child.wait(timeout=max(0, deadline - time.monotonic()))
+            except subprocess.TimeoutExpired:
+                pass
+        while time.monotonic() < deadline and _process_group_exists(pid):
+            time.sleep(0.05)
+        if _process_group_exists(pid):
+            try:
+                os.killpg(pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+            kill_deadline = time.monotonic() + 1
+            while time.monotonic() < kill_deadline and _process_group_exists(pid):
+                time.sleep(0.05)
+        if _process_group_exists(pid):
+            raise UnitError(f"service process group {pid} did not stop")
+    else:
+        if _process_group_exists(pid):
+            raise UnitError(
+                f"process identity changed for {name}; refusing to signal process group {pid}"
+            )
+        _CHILDREN.pop(pid, None)
+    record["state"] = "stopped"
+    record.pop("pid", None)
+    record.pop("start_time", None)
     _write_state(store, state)
-    return state[name]
+    return "stopped"
 
 
 def status(store, name):
     if name not in _load_unit_names(store):
         raise UnitError(f"no such unit: {name}")
-    return _read_state(store).get(name, "stopped")
+    record = _read_state(store).get(name)
+    if _record_is_active(record):
+        return "started"
+    if isinstance(record, dict) and record.get("state") == "started":
+        return "failed"
+    return "stopped"
 
 
 def _load_unit_names(store):
@@ -184,10 +375,10 @@ def _load_all(store):
 
 
 def _topo(units):
-    indeg = {n: len(u.get("wants", [])) for n, u in units.items()}
+    indeg = {n: len(_dependencies(u)) for n, u in units.items()}
     dependents = {n: [] for n in units}
     for n, u in units.items():
-        for dep in u.get("wants", []):
+        for dep in _dependencies(u):
             if dep not in units:
                 raise UnitError(f"{n}: unknown dependency {dep!r}")
             dependents[dep].append(n)
@@ -214,13 +405,17 @@ def _closure(units, name):
         if n in seen:
             return
         seen.add(n)
-        for dep in units[n].get("wants", []):
+        for dep in _dependencies(units[n]):
             if dep not in units:
                 raise UnitError(f"{n}: unknown dependency {dep!r}")
             add(dep)
 
     add(name)
     return seen
+
+
+def _dependencies(unit):
+    return sorted(set(unit.get("wants", []) + unit.get("requires", [])))
 
 
 def cat_unit(store, name):
@@ -254,6 +449,8 @@ def build_parser() -> argparse.ArgumentParser:
     d.add_argument("unit")
     s = sub.add_parser("start", help="start unit and its dependencies")
     s.add_argument("unit")
+    stop_parser = sub.add_parser("stop", help="stop a running unit")
+    stop_parser.add_argument("unit")
     st = sub.add_parser("status", help="show unit state")
     st.add_argument("unit")
     c = sub.add_parser("cat", help="print the unit file")
@@ -278,6 +475,8 @@ def main(argv=None) -> int:
         elif args.cmd == "start":
             for n in start(args.store, args.unit):
                 print(f"started {n}")
+        elif args.cmd == "stop":
+            print(stop(args.store, args.unit))
         elif args.cmd == "status":
             print(status(args.store, args.unit))
         elif args.cmd == "cat":
@@ -289,20 +488,21 @@ def main(argv=None) -> int:
 
 
 def self_test() -> None:
+    """Exercise unit operations in a temporary store and reap test services."""
     import tempfile
     with tempfile.TemporaryDirectory() as store:
         write_unit(store, "networkd.service",
                    "[Unit]\nDescription=Network daemon\n"
-                   "[Service]\nExecStart=/usr/lib/sigma-networkd\n"
+                   "[Service]\nExecStart=/bin/sleep 60\n"
                    "[Install]\nWantedBy=multi-user.target\n")
         write_unit(store, "sshd.service",
                    "[Unit]\nDescription=SSH server\nWants=networkd.service\n"
                    "After=networkd.service\n"
-                   "[Service]\nExecStart=/usr/sbin/sshd -D\nType=simple\n"
+                   "[Service]\nExecStart=/bin/sleep 60\nType=simple\n"
                    "[Install]\nWantedBy=multi-user.target\n")
         # parse
         u = load_unit(store, "sshd.service")
-        assert u["exec_start"] == "/usr/sbin/sshd -D"
+        assert u["exec_start"] == "/bin/sleep 60"
         assert u["wants"] == ["networkd.service"]
         assert u["wanted_by"] == ["multi-user.target"]
         assert u["type"] == "simple"
@@ -321,12 +521,13 @@ def self_test() -> None:
         assert status(store, "networkd.service") == "started"
         # stop / status transition
         assert stop(store, "sshd.service") == "stopped"
+        assert stop(store, "networkd.service") == "stopped"
         assert status(store, "sshd.service") == "stopped"
         # disable removes the link
         dis = disable(store, n)
         assert dis["removed"] == plan and not os.path.exists(plan[0])
         # cat returns the original text
-        assert "ExecStart=/usr/sbin/sshd -D" in cat_unit(store, "sshd.service")
+        assert "ExecStart=/bin/sleep 60" in cat_unit(store, "sshd.service")
         # fail-fast
         write_unit(store, "loopa.service",
                    "[Unit]\nDescription=a\nWants=loopb.service\n"
