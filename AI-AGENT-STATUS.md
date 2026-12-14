@@ -7,11 +7,11 @@ state. Regenerate rather than hand-editing; per-repo truth lives in
 ## Current working status
 
 - **Component:** SigmaOS-systemd
-- **Description:** Service unit manager (start/enable/mask/status)
+- **Description:** Per-store service manager for unit enablement and simple process lifecycle management
 - **Implementation:** Rust crate — 2 source file(s), ~836 LOC
-- **Language:** rust · **Maturity:** unknown
+- **Language:** python · **Maturity:** Alpha
 - **Tests:** `tests/` present · **CI workflows:** 1
-- **Last commit:** docs: add STATUS.md with status, connections, AI rules, and roadmap (2026-12-08)
+- **Last commit:** feat(systemd): implement per-store service lifecycle manager (2026-12-14)
 - **Working tree:** clean
 
 ## Connection status
@@ -20,7 +20,7 @@ state. Regenerate rather than hand-editing; per-repo truth lives in
 - **Unpushed commits:** 0
 - **Registry:** declared in COMPONENTS.toml
 - **Interconnect:** `tools-sigmaos.sh` present
-- **Provides:** —
+- **Provides:** unit-manager, unit-file-enablement, simple-service-lifecycle
 - **Depends on:** —
 
 ## AI agent rules for future development
