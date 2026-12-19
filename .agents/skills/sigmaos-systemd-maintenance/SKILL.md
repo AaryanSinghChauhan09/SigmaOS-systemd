@@ -1,6 +1,6 @@
 ---
 name: sigmaos-systemd-maintenance
-description: Maintain SigmaOS-systemd (system): Per-store service manager for unit enablement and simple process lifecycle management
+description: "Maintain SigmaOS-systemd (system): Per-store service manager for unit enablement and simple process lifecycle management"
 ---
 
 # SigmaOS-systemd Maintenance & Parity Skill
