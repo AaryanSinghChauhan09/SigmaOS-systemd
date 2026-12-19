@@ -1,10 +1,20 @@
-// Integration test for SigmaOS-systemd
-// Verifies the crate builds and links as a dependency.
-#![allow(unused_imports)]
+// SPDX-License-Identifier: GPL-3.0-or-later
+#![forbid(unsafe_code)]
 
-use sigmaos_systemd as _;
+use sigmaos_systemd::UnitFile;
 
 #[test]
-fn crate_links_and_runs() {
-    assert_eq!(2 + 2, 4);
+fn unit_file_builds_and_renders_sections() {
+    // Arrange
+    let mut unit = UnitFile::new();
+
+    // Act
+    unit.unit("Description", "SigmaOS Test").expect("unit");
+    unit.service("ExecStart", "/bin/true").expect("service");
+    let bad = unit.set("BogusSection", "Key", "Val");
+
+    // Assert
+    assert!(bad.is_err());
+    let rendered = unit.render("sigma-test.service").expect("render unit");
+    assert!(rendered.contains("Description = SigmaOS Test") || rendered.contains("SigmaOS Test"));
 }
