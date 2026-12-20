@@ -13,3 +13,7 @@ depends_on = []
 status = "Alpha"
 test_evidence = "Python syntax parsed; process lifecycle and unit tests still require runtime validation"
 next_milestone = "Validate start, stop, dependency failure, and process recovery behavior in the component CI environment"
+
+[swap]
+category = "init"
+variant = "SigmaOS-system"
