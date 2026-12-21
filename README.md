@@ -14,6 +14,20 @@ Validate start, stop, dependency failure, and process recovery behavior in the c
 
 Python syntax parsed; process lifecycle and unit tests still require runtime validation
 
+## Quick start
+
+```sh
+cargo build --release
+cargo run --release --
+# or install: cargo install --path .
+```
+
+## What's next
+
+- Declared next milestone: Validate start, stop, dependency failure, and process recovery behavior in the component CI environment
+- Harden edge cases, extend differential tests against the reference behavior, and wire the component into the ISO image / dependent suites.
+- Agent entry points: `AGENTS.md` (rules), `STATUS.md` (current state + fleet connections), `COMPONENT.toml` (contract), `wiki/` (full docs).
+
 ## Build & Test
 
 ```sh
