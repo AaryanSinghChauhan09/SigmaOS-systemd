@@ -8,11 +8,11 @@ state. Regenerate rather than hand-editing; per-repo truth lives in
 
 - **Component:** SigmaOS-systemd
 - **Description:** Per-store service manager for unit enablement and simple process lifecycle management
-- **Implementation:** Rust crate — 2 source file(s), ~836 LOC
+- **Implementation:** Rust — 3 source file(s), ~856 LOC + 1 shell script(s), ~77 LOC
 - **Language:** python · **Maturity:** Alpha
 - **Tests:** `tests/` present · **CI workflows:** 1
 - **Last commit:** docs(readme): regenerate from component state + real CLI usage (2026-12-21)
-- **Working tree:** clean
+- **Working tree:** 2 uncommitted change(s)
 
 ## Connection status
 
