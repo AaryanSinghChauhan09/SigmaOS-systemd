@@ -8,8 +8,8 @@
 - **Working State:** **Implemented & Tested**
 - **Component Metadata:** Name `SigmaOS-systemd` · Version `0.1.0` · Kind `unit_manager` · Category `System Services`
 - **Declared Maturity:** `Unspecified` | **Active Registry (`COMPONENTS-ACTIVE.toml`):** Yes
-- **Test Evidence:** Not recorded in COMPONENT.toml
-- **Next Milestone:** Not recorded in COMPONENT.toml
+- **Test Evidence:** Python syntax parsed; process lifecycle and unit tests still require runtime validation
+- **Next Milestone:** Validate start, stop, dependency failure, and process recovery behavior in the component CI environment
 - **Primary Language & Build:** `Rust` (`Cargo.toml`, `Makefile`)
 - **Codebase Footprint:** 7 source file(s), 1121 non-empty LOC, 2 dedicated test file(s), Unit/Inline Tests: Yes
 - **Rust Safety Guard:** Yes (`#![forbid(unsafe_code)]` present)

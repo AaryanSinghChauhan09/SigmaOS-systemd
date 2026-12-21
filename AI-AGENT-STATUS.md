@@ -11,8 +11,8 @@ state. Regenerate rather than hand-editing; per-repo truth lives in
 - **Implementation:** Rust — 3 source file(s), ~856 LOC + 1 shell script(s), ~77 LOC
 - **Language:** python · **Maturity:** Alpha
 - **Tests:** `tests/` present · **CI workflows:** 1
-- **Last commit:** docs(readme): regenerate from component state + real CLI usage (2026-12-21)
-- **Working tree:** 2 uncommitted change(s)
+- **Last commit:** docs: refresh STATUS.md what's-next + skill maturity + generated snapshots (2026-12-21)
+- **Working tree:** 1 uncommitted change(s)
 
 ## Connection status
 
@@ -22,6 +22,15 @@ state. Regenerate rather than hand-editing; per-repo truth lives in
 - **Interconnect:** `tools-sigmaos.sh` present
 - **Provides:** unit-manager, unit-file-enablement, simple-service-lifecycle
 - **Depends on:** —
+
+## What's next
+
+- **Declared maturity:** `Alpha`
+- **Next milestone:** Validate start, stop, dependency failure, and process recovery behavior in the component CI environment
+- **Test evidence:** Python syntax parsed; process lifecycle and unit tests still require runtime validation
+- Declared next milestone: Validate start, stop, dependency failure, and process recovery behavior in the component CI environment
+- Harden edge cases, extend differential tests against the reference behavior, and wire the component into the ISO image / dependent suites.
+- Agent entry points: `AGENTS.md` (rules), `STATUS.md` (current state + fleet connections), `COMPONENT.toml` (contract), `wiki/` (full docs).
 
 ## AI agent rules for future development
 
