@@ -4,7 +4,7 @@ Per-store service manager for unit enablement and simple process lifecycle manag
 
 ## Overview
 
-`SigmaOS-systemd` is a SigmaOS component repository. It follows the fleet-wide
+`SigmaOS-systemd` — Per-store service manager for unit enablement and simple process lifecycle management. It follows the fleet-wide
 engineering principles: single responsibility, fail-fast errors, secure
 defaults, AAA-tested code, and SigmaOS identity only.
 
