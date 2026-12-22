@@ -4,7 +4,7 @@
 
 ## 1. Current Working Status
 
-- **Description:** Service unit manager (start/enable/mask/status)
+- **Description:** Per-store service manager for unit enablement and simple process lifecycle management
 - **Working State:** **Implemented & Tested**
 - **Component Metadata:** Name `SigmaOS-systemd` · Version `0.1.0` · Kind `unit_manager` · Category `System Services`
 - **Declared Maturity:** `Unspecified` | **Active Registry (`COMPONENTS-ACTIVE.toml`):** Yes
