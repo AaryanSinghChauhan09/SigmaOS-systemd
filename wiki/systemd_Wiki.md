@@ -4,7 +4,7 @@ Per-store service manager for unit enablement and simple process lifecycle manag
 
 ## Component contract
 
-- **Provides:** unit-manager, unit-file-enablement, simple-service-lifecycle
+- **Provides:** `unit-manager`, `unit-file-enablement`, `simple-service-lifecycle`
 - **Maturity:** Alpha
 - **Category:** system-services
 - **Language:** python
