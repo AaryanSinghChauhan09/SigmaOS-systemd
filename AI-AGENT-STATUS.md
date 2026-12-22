@@ -8,10 +8,10 @@ state. Regenerate rather than hand-editing; per-repo truth lives in
 
 - **Component:** SigmaOS-systemd
 - **Description:** Per-store service manager for unit enablement and simple process lifecycle management
-- **Implementation:** Rust — 3 source file(s), ~856 LOC + 1 shell script(s), ~77 LOC
+- **Implementation:** Rust — 3 source file(s), ~856 LOC + 1 shell script(s), ~78 LOC
 - **Language:** python · **Maturity:** Alpha
 - **Tests:** `tests/` present · **CI workflows:** 1
-- **Last commit:** chore: sync Cargo.toml description from component manifest (2026-12-22)
+- **Last commit:** fix: define root before repo_of so check resolves deps under set -u (2026-12-22)
 - **Working tree:** clean
 
 ## Connection status
