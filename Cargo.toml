@@ -3,7 +3,7 @@ name = "sigmaos_systemd"
 version = "0.1.0"
 edition = "2021"
 license = "GPL-3.0-or-later"
-description = "SigmaOS systemd component SigmaOS-native component"
+description = "Per-store service manager for unit enablement and simple process lifecycle management"
 
 [lib]
 name = "sigmaos_systemd"
