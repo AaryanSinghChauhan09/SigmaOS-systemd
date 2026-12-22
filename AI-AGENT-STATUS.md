@@ -20,7 +20,7 @@ state. Regenerate rather than hand-editing; per-repo truth lives in
 - **Unpushed commits:** 0
 - **Registry:** declared in COMPONENTS.toml
 - **Interconnect:** `tools-sigmaos.sh` present
-- **Provides:** `unit-manager`, `unit-file-enablement`, `simple-service-lifecycle`
+- **Provides:** unit-manager, unit-file-enablement, simple-service-lifecycle
 - **Depends on:** —
 
 ## What's next
