@@ -20,7 +20,7 @@ Use this skill whenever modifying `SigmaOS-systemd` code, tests, manifests, or d
 | **Language** | rust |
 | **License** | GPL-3.0-or-later |
 | **Tier** | Tier 2 |
-| **Provides** | "sigmasystemd" |
+| **Provides** | "unit-manager", "unit-file-enablement", "simple-service-lifecycle" |
 | **Depends on** | None declared |
 
 ## 2. Current Status
