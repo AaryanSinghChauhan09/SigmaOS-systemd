@@ -1,7 +1,7 @@
 [component]
 name = "SigmaOS-systemd"
 version = "0.1.0"
-category = "system-services"
+category = "System Services"
 language = "python"
 description = "Per-store service manager for unit enablement and simple process lifecycle management"
 license = "GPL-3.0-or-later"
