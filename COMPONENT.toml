@@ -4,6 +4,7 @@ version = "0.1.0"
 category = "system-services"
 language = "python"
 description = "Per-store service manager for unit enablement and simple process lifecycle management"
+license = "GPL-3.0-or-later"
 
 [contract]
 provides = ["unit-manager", "unit-file-enablement", "simple-service-lifecycle"]
