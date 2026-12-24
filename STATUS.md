@@ -79,9 +79,9 @@ SigmaOS ships two base tracks (Arch pacman / Debian trixie apt). Debian-track ob
 
 ## What's next
 
-- **Declared maturity:** `Alpha`
+- **Declared maturity:** `Beta`
 - **Next milestone:** Validate start, stop, dependency failure, and process recovery behavior in the component CI environment
-- **Test evidence:** Python syntax parsed; process lifecycle and unit tests still require runtime validation
+- **Test evidence:** cargo test: 30 lib + 1 integration tests incl. dependency-ordered startup resolution (topo sort, missing deps, cycles); CI green (run 51571477983); clippy/fmt clean
 - Declared next milestone: Validate start, stop, dependency failure, and process recovery behavior in the component CI environment
 - Harden edge cases, extend differential tests against the reference behavior, and wire the component into the ISO image / dependent suites.
 - Agent entry points: `AGENTS.md` (rules), `STATUS.md` (current state + fleet connections), `COMPONENT.toml` (contract), `wiki/` (full docs).

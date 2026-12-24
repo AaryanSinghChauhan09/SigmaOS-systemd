@@ -8,10 +8,10 @@ state. Regenerate rather than hand-editing; per-repo truth lives in
 
 - **Component:** SigmaOS-systemd
 - **Description:** Per-store service manager for unit enablement and simple process lifecycle management
-- **Implementation:** Rust — 3 source file(s), ~856 LOC + 1 shell script(s), ~78 LOC
-- **Language:** python · **Maturity:** Alpha
+- **Implementation:** Rust — 3 source file(s), ~1075 LOC + 1 shell script(s), ~78 LOC
+- **Language:** python · **Maturity:** Beta
 - **Tests:** `tests/` present · **CI workflows:** 1
-- **Last commit:** chore(manifest): align category field with registry taxonomy (2026-12-23)
+- **Last commit:** Promote to Beta: CI-validated implementation and tests (2026-12-24)
 - **Working tree:** clean
 
 ## Connection status
@@ -25,9 +25,9 @@ state. Regenerate rather than hand-editing; per-repo truth lives in
 
 ## What's next
 
-- **Declared maturity:** `Alpha`
+- **Declared maturity:** `Beta`
 - **Next milestone:** Validate start, stop, dependency failure, and process recovery behavior in the component CI environment
-- **Test evidence:** Python syntax parsed; process lifecycle and unit tests still require runtime validation
+- **Test evidence:** cargo test: 30 lib + 1 integration tests incl. dependency-ordered startup resolution (topo sort, missing deps, cycles); CI green (run 51571477983); clippy/fmt clean
 - Declared next milestone: Validate start, stop, dependency failure, and process recovery behavior in the component CI environment
 - Harden edge cases, extend differential tests against the reference behavior, and wire the component into the ISO image / dependent suites.
 - Agent entry points: `AGENTS.md` (rules), `STATUS.md` (current state + fleet connections), `COMPONENT.toml` (contract), `wiki/` (full docs).
