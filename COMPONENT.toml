@@ -12,7 +12,7 @@ depends_on = []
 
 [maturity]
 status = "Alpha"
-test_evidence = "Python syntax parsed; process lifecycle and unit tests still require runtime validation"
+test_evidence = "cargo test: 30 lib + 1 integration tests incl. dependency-ordered startup (topo sort, missing Requires/Wants, cycle detection); clippy/fmt clean; runtime systemctl validation still pending"
 next_milestone = "Validate start, stop, dependency failure, and process recovery behavior in the component CI environment"
 
 [swap]

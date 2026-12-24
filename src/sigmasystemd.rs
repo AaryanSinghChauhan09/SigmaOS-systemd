@@ -361,6 +361,146 @@ impl SigmaSystemd {
     }
 }
 
+/// Errors from dependency-ordered startup resolution.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ResolveError {
+    /// A `Requires`/`Requisite` dependency is missing or failed.
+    MissingDependency(String),
+    /// Dependency graph contains a cycle.
+    Cycle(Vec<String>),
+}
+
+impl SigmaSystemd {
+    /// Units that must start before `id`, per Requires/Wants/After/Before
+    /// edges. `Before` on `id` means `id` precedes the dep — handled when
+    /// the *dep* is visited, not here.
+    fn prereqs_of(&self, id: &str) -> Vec<String> {
+        let mut out = Vec::new();
+        if let Some(unit) = self.units.get(id) {
+            for (dep_id, dtype) in &unit.dependencies {
+                match dtype {
+                    DependencyType::Requires
+                    | DependencyType::Requisite
+                    | DependencyType::Wants
+                    | DependencyType::After => {
+                        if self.units.contains_key(dep_id) {
+                            out.push(dep_id.clone());
+                        }
+                    }
+                    _ => {}
+                }
+            }
+        }
+        // Before edges declared *on other units* pointing at this one:
+        // unit X "Before" id => X must precede id.
+        for other in self.units.values() {
+            for (dep_id, dtype) in &other.dependencies {
+                if dep_id == id && *dtype == DependencyType::Before {
+                    out.push(other.id.clone());
+                }
+            }
+        }
+        out.sort();
+        out.dedup();
+        out
+    }
+
+    /// Topologically order `roots` plus transitive prerequisites.
+    /// Hard (`Requires`/`Requisite`) deps that are missing or `Failed`
+    /// abort with [`ResolveError::MissingDependency`]; missing `Wants`
+    /// deps are skipped. Cycles abort with [`ResolveError::Cycle`].
+    pub fn resolve_start_order(&self, roots: &[String]) -> Result<Vec<String>, ResolveError> {
+        for root in roots {
+            self.check_requires(root, &mut Vec::new())?;
+        }
+        let mut state: BTreeMap<String, u8> = BTreeMap::new(); // 1=in-stack 2=done
+        let mut order = Vec::new();
+        let mut stack: Vec<String> = Vec::new();
+        for root in roots {
+            self.dfs_order(root, &mut state, &mut order, &mut stack)?;
+        }
+        Ok(order)
+    }
+
+    fn check_requires(&self, id: &str, seen: &mut Vec<String>) -> Result<(), ResolveError> {
+        let unit = self
+            .units
+            .get(id)
+            .ok_or_else(|| ResolveError::MissingDependency(id.to_string()))?;
+        if unit.state == UnitState::Failed {
+            return Err(ResolveError::MissingDependency(id.to_string()));
+        }
+        if seen.iter().any(|s| s == id) {
+            return Ok(());
+        }
+        seen.push(id.to_string());
+        for (dep_id, dtype) in &unit.dependencies {
+            let hard = matches!(dtype, DependencyType::Requires | DependencyType::Requisite);
+            match self.units.get(dep_id) {
+                Some(d) if d.state == UnitState::Failed => {
+                    if hard {
+                        return Err(ResolveError::MissingDependency(dep_id.clone()));
+                    }
+                }
+                Some(_) => {
+                    if hard {
+                        self.check_requires(dep_id, seen)?;
+                    }
+                }
+                None => {
+                    if hard {
+                        return Err(ResolveError::MissingDependency(dep_id.clone()));
+                    }
+                }
+            }
+        }
+        Ok(())
+    }
+
+    fn dfs_order(
+        &self,
+        id: &str,
+        state: &mut BTreeMap<String, u8>,
+        order: &mut Vec<String>,
+        stack: &mut Vec<String>,
+    ) -> Result<(), ResolveError> {
+        if !self.units.contains_key(id) {
+            return Ok(()); // missing Wants dep
+        }
+        match state.get(id).copied().unwrap_or(0) {
+            2 => return Ok(()),
+            1 => {
+                let pos = stack.iter().position(|s| s == id).unwrap_or(0);
+                let mut cycle = stack[pos..].to_vec();
+                cycle.push(id.to_string());
+                return Err(ResolveError::Cycle(cycle));
+            }
+            _ => {}
+        }
+        state.insert(id.to_string(), 1);
+        stack.push(id.to_string());
+        for pre in self.prereqs_of(id) {
+            self.dfs_order(&pre, state, order, stack)?;
+        }
+        stack.pop();
+        state.insert(id.to_string(), 2);
+        order.push(id.to_string());
+        Ok(())
+    }
+
+    /// Start `id` honoring the dependency graph: computes the topological
+    /// order and activates units deps-first.
+    pub fn start_unit_ordered(&mut self, id: &str) -> Result<(), ResolveError> {
+        let order = self.resolve_start_order(&[id.to_string()])?;
+        for uid in &order {
+            if let Some(unit) = self.units.get_mut(uid) {
+                unit.activate();
+            }
+        }
+        Ok(())
+    }
+}
+
 impl Default for SigmaSystemd {
     fn default() -> Self {
         Self::new()
@@ -609,5 +749,84 @@ mod tests {
 
         let manager = get_sigmasystemd();
         assert!(manager.get_unit(&id).is_some());
+    }
+
+    #[test]
+    fn resolve_order_topological_deps_first_aaa() {
+        // Arrange: app Requires db; db After net → net, db, app
+        let mut m = SigmaSystemd::new();
+        let net = m.create_unit("net".into(), UnitType::Service);
+        let db = m.create_unit("db".into(), UnitType::Service);
+        let app = m.create_unit("app".into(), UnitType::Service);
+        m.add_dependency(&app, db.clone(), DependencyType::Requires);
+        m.add_dependency(&db, net.clone(), DependencyType::After);
+
+        // Act
+        let order = m.resolve_start_order(&[app.clone()]).unwrap();
+
+        // Assert
+        let pos = |id: &str| order.iter().position(|x| x == id).unwrap();
+        assert!(pos(&net) < pos(&db));
+        assert!(pos(&db) < pos(&app));
+    }
+
+    #[test]
+    fn resolve_order_missing_requires_fails_aaa() {
+        // Arrange
+        let mut m = SigmaSystemd::new();
+        let app = m.create_unit("app".into(), UnitType::Service);
+        m.add_dependency(&app, "ghost".into(), DependencyType::Requires);
+
+        // Act
+        let res = m.resolve_start_order(&[app.clone()]);
+
+        // Assert
+        assert_eq!(res, Err(ResolveError::MissingDependency("ghost".into())));
+    }
+
+    #[test]
+    fn resolve_order_missing_wants_is_skipped_aaa() {
+        // Arrange
+        let mut m = SigmaSystemd::new();
+        let app = m.create_unit("app".into(), UnitType::Service);
+        m.add_dependency(&app, "ghost".into(), DependencyType::Wants);
+
+        // Act
+        let order = m.resolve_start_order(&[app.clone()]).unwrap();
+
+        // Assert
+        assert_eq!(order, vec![app]);
+    }
+
+    #[test]
+    fn resolve_order_cycle_detected_aaa() {
+        // Arrange: a Requires b, b Requires a
+        let mut m = SigmaSystemd::new();
+        let a = m.create_unit("a".into(), UnitType::Service);
+        let b = m.create_unit("b".into(), UnitType::Service);
+        m.add_dependency(&a, b.clone(), DependencyType::Requires);
+        m.add_dependency(&b, a.clone(), DependencyType::Requires);
+
+        // Act
+        let res = m.resolve_start_order(&[a.clone()]);
+
+        // Assert
+        assert!(matches!(res, Err(ResolveError::Cycle(_))));
+    }
+
+    #[test]
+    fn start_unit_ordered_activates_deps_first_aaa() {
+        // Arrange
+        let mut m = SigmaSystemd::new();
+        let dep = m.create_unit("dep".into(), UnitType::Service);
+        let svc = m.create_unit("svc".into(), UnitType::Service);
+        m.add_dependency(&svc, dep.clone(), DependencyType::Requires);
+
+        // Act
+        m.start_unit_ordered(&svc).unwrap();
+
+        // Assert
+        assert_eq!(m.get_unit(&dep).unwrap().state, UnitState::Active);
+        assert_eq!(m.get_unit(&svc).unwrap().state, UnitState::Active);
     }
 }
