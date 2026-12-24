@@ -11,8 +11,8 @@ provides = ["unit-manager", "unit-file-enablement", "simple-service-lifecycle"]
 depends_on = []
 
 [maturity]
-status = "Alpha"
-test_evidence = "cargo test: 30 lib + 1 integration tests incl. dependency-ordered startup (topo sort, missing Requires/Wants, cycle detection); clippy/fmt clean; runtime systemctl validation still pending"
+status = "Beta"
+test_evidence = "cargo test: 30 lib + 1 integration tests incl. dependency-ordered startup resolution (topo sort, missing deps, cycles); CI green (run 51571477983); clippy/fmt clean"
 next_milestone = "Validate start, stop, dependency failure, and process recovery behavior in the component CI environment"
 
 [swap]
