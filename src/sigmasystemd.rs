@@ -382,10 +382,10 @@ impl SigmaSystemd {
                     DependencyType::Requires
                     | DependencyType::Requisite
                     | DependencyType::Wants
-                    | DependencyType::After => {
-                        if self.units.contains_key(dep_id) {
-                            out.push(dep_id.clone());
-                        }
+                    | DependencyType::After
+                        if self.units.contains_key(dep_id) =>
+                    {
+                        out.push(dep_id.clone());
                     }
                     _ => {}
                 }
@@ -762,7 +762,7 @@ mod tests {
         m.add_dependency(&db, net.clone(), DependencyType::After);
 
         // Act
-        let order = m.resolve_start_order(&[app.clone()]).unwrap();
+        let order = m.resolve_start_order(std::slice::from_ref(&app)).unwrap();
 
         // Assert
         let pos = |id: &str| order.iter().position(|x| x == id).unwrap();
@@ -778,7 +778,7 @@ mod tests {
         m.add_dependency(&app, "ghost".into(), DependencyType::Requires);
 
         // Act
-        let res = m.resolve_start_order(&[app.clone()]);
+        let res = m.resolve_start_order(std::slice::from_ref(&app));
 
         // Assert
         assert_eq!(res, Err(ResolveError::MissingDependency("ghost".into())));
@@ -792,7 +792,7 @@ mod tests {
         m.add_dependency(&app, "ghost".into(), DependencyType::Wants);
 
         // Act
-        let order = m.resolve_start_order(&[app.clone()]).unwrap();
+        let order = m.resolve_start_order(std::slice::from_ref(&app)).unwrap();
 
         // Assert
         assert_eq!(order, vec![app]);
@@ -808,7 +808,7 @@ mod tests {
         m.add_dependency(&b, a.clone(), DependencyType::Requires);
 
         // Act
-        let res = m.resolve_start_order(&[a.clone()]);
+        let res = m.resolve_start_order(std::slice::from_ref(&a));
 
         // Assert
         assert!(matches!(res, Err(ResolveError::Cycle(_))));
