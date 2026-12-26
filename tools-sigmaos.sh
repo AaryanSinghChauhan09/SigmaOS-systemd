@@ -5,7 +5,7 @@
 # Commands: info, test, build, sync, deps, peers, link, status, check
 set -eu
 cmd="${1:-info}"
-here=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+here=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
 root=$(dirname "$here")
 manifest="$here/COMPONENT.toml"
 
