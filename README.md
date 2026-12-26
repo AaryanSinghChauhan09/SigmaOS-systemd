@@ -1,8 +1,8 @@
 # SigmaOS-systemd
 
 - **Description:** Per-store service manager for unit enablement and simple process lifecycle management
-- **Language:** python · **Maturity:** Alpha
-- **Implementation:** Rust crate — 2 source file(s), ~836 non-empty LOC
+- **Language:** python · **Maturity:** Beta
+- **Implementation:** Rust crate — 2 source file(s), ~1055 non-empty LOC
 - **Tests:** `tests/` present
 - **Provides:** `unit-manager`, `unit-file-enablement`, `simple-service-lifecycle`
 
@@ -12,7 +12,7 @@ Validate start, stop, dependency failure, and process recovery behavior in the c
 
 ## Test evidence
 
-Python syntax parsed; process lifecycle and unit tests still require runtime validation
+cargo test: 30 lib + 1 integration tests incl. dependency-ordered startup resolution (topo sort, missing deps, cycles); CI green (run 51571477983); clippy/fmt clean
 
 ## Quick start
 
