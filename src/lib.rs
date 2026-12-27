@@ -154,6 +154,17 @@ impl UnitFile {
     }
 }
 
+/// Backwards-compatible component handle (kept for existing callers/tests).
+#[derive(Debug, Default)]
+pub struct Component;
+
+impl Component {
+    /// Create the component handle.
+    pub fn new() -> Self {
+        Self
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -208,16 +219,5 @@ mod tests {
         let u = build().unwrap();
         assert_eq!(u.get("Service", "Restart"), Some("on-failure"));
         assert_eq!(u.get("Service", "Nope"), None);
-    }
-}
-
-/// Backwards-compatible component handle (kept for existing callers/tests).
-#[derive(Debug, Default)]
-pub struct Component;
-
-impl Component {
-    /// Create the component handle.
-    pub fn new() -> Self {
-        Self
     }
 }
