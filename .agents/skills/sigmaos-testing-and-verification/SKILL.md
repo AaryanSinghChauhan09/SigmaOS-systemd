@@ -27,6 +27,10 @@ Apply this skill before finalizing any code, config, or script change in `SigmaO
 - **`debcov`/`lintian` coverage mindset:** every public function, CLI flag, config key, and error path should be exercised; track uncovered surfaces explicitly in `STATUS.md`.
 - **Determinism:** pin `SOURCE_DATE_EPOCH` and any time/RNG inputs in tests; assert stable output ordering (sorted keys, no hashmap iteration leakage).
 - **Failure injection:** simulate crash-mid-write, truncated state files, corrupt input, and permission-denied paths; verify atomic-rename recovery and fail-fast errors.
+- **`autopkgtest` test-kind coverage:** where the component ships an installable artifact, cover `autopkgtest-pkg`-style smoke (install → run → remove) in addition to source-tree unit tests.
+- **`piuparts` upgrade-path coverage:** when a package format exists, test upgrade over a previous version (conffile prompts, maintainer-script transitions), not just fresh installs.
+- **`sbuild` arch/repro matrix mindset:** record which architectures/feature-flags the verification covers; flag untested combinations honestly in `STATUS.md` rather than implying full coverage.
+- **`debci`-style regression gating:** a change that breaks a previously-green check must fail loudly in CI with the failing command and fixture named — no silent skips.
 
 ## 4. Programming Principles → Testable Checks
 

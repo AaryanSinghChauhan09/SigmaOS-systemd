@@ -22,9 +22,17 @@ Apply this skill when aligning `SigmaOS-systemd` (`Init System & Service Supervi
 - **Epoch & version discipline:** compare versions with epoch:upstream-revision semantics; never treat `1.0-1` and `1.0` as equal; reject non-debian-policy version strings.
 - **`watch`/`uscan` upstream tracking:** record upstream project + version-check URL in the manifest/wiki so point-release parity sweeps are repeatable.
 - **Quilt-style patch hygiene:** keep local changes as minimal, reviewable, revertible patches with clear rationale — never vendor silently diverged upstream code without attribution notes.
-- **`lintian`-class static checks:** run the repo's linter/formatter/clippy-equivalent and treat warnings as release blockers, matching `lintian`'s zero-warning release gate.
+- **`lintian`-class static checks:** run the repo's linter/formatter/clippy-equivalent and treat warnings as release blockers, matching `lintian`'s zero-warning release gate (`--pedantic`-class strictness for release candidates).
 - **Diversion & conffile awareness:** respect admin-edited config files (conffiles, diversions) — tools must merge/prompt rather than clobber local modifications.
 - **Reproducible builds:** honor `SOURCE_DATE_EPOCH`; normalize timestamps, ownership, and file ordering in any generated artifact (debian `reproducible-builds` + `.buildinfo`/diffoscope conventions).
+- **`debootstrap`/`mmdebstrap` bootstrap discipline:** any image/rootfs assembly must start from a pinned, signed base and verify checksums/signatures before layering components — never assemble from unverified tarballs.
+- **Local archive hygiene (`apt-ftparchive`/`reprepro`/`dpkg-scanpackages`):** generated package indexes must be deterministic, sorted, and regenerated after every artifact change; never hand-edit `Packages`/`Release` indices.
+- **`debconf` preseeding:** noninteractive installs must accept `DEBIAN_FRONTEND=noninteractive` + debconf-set-selections-style defaults; never block on interactive prompts in automation paths.
+- **`ucf`/`dpkg-divert`/`dpkg-statoverride` semantics:** when a component ships files that may be admin-modified or shadowed, model the conffile/diversion/statoverride lifecycle explicitly instead of blind overwrite.
+- **`deborphan`/`debfoster` dependency hygiene:** declared dependencies must be minimal and justified; document why each `depends_on` entry is required (Depends vs Recommends vs Suggests).
+- **`apt-listchanges`/`apt-listbugs` upgrade-review discipline:** user-visible behavior changes must be summarized in `CHANGELOG.md`/`NEWS` before release, matching Debian's changelog-driven upgrade review flow.
+- **`debdiff`/`dpkg-vendor` point-release review:** when tracking an upstream reference, diff point releases and record intentional deviations; silent drift is a defect.
+- **`debhelper` compat-level pinning:** build/packaging glue must declare an explicit compat level and use only the `dh_*` sequence commands appropriate to it — no implicit latest-compat assumptions.
 
 ## 3. Packaging, FHS & Identity Rules
 

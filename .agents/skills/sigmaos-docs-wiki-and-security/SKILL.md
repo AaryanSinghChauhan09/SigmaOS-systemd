@@ -19,6 +19,9 @@ Apply this skill when updating documentation, manifests, or CI/workflow files in
 - **Debian `changelog`/`NEWS.Debian` discipline:** every user-visible change gets a `CHANGELOG.md` entry; describe behavior changes, not commit mechanics.
 - **DEP-5-style copyright hygiene:** `LICENSE` must match the manifest; third-party code carries its own notices — never strip attribution.
 - **`README` synopsis contract:** document synopsis, options, exit codes, and environment variables exactly as implemented; flag experimental surfaces honestly.
+- **DEP-5 `copyright` machine-readability:** where a `copyright`/`NOTICE` file exists, keep it parseable (Machine-readable `Copyright:`/`License:` stanzas) — humans and tools both consume it.
+- **`doc-base`-style registration:** if the component ships end-user docs, register them under a stable doc-base ID so help systems/man pages can locate them.
+- **`changelog.gz` ship discipline:** generated release artifacts include a compressed changelog entry; docs and shipped metadata must agree on version and date.
 
 ## 3. Security & Git Hygiene
 
